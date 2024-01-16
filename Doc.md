@@ -2061,3 +2061,59 @@ systemctl enable --now kube-proxy
 #查看状态
 systemctl status kube-proxy.service
 ```
+## 9 安装网络插件
+## 9.1 cilium
+**centos7 要升级libseccomp 不然无法安装网络插件**
+```shell
+#所有主机
+wget https://mirrors.chenby.cn/https://github.com/opencontainers/runc/releases/download/v1.1.10/runc.amd64
+
+install -m 755 runc.amd64 /usr/local/sbin/runc
+cp -p /usr/local/sbin/runc  /usr/local/bin/runc
+cp -p /usr/local/sbin/runc  /usr/bin/runc
+
+#下载高于2.4以上的包
+yum -y install http://rpmfind.net/linux/centos/8-stream/BaseOS/x86_64/os/Packages/libseccomp-2.5.1-1.el8.x86_64.rpm
+
+#查看当前版本
+rpm -qa | grep libseccomp
+#libseccomp-2.5.1-1.el8.x86_64
+```
+### 9.1.1 安装helm
+```shell
+# [root@k8s-master1 ~]# curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
+# [root@k8s-master1 ~]# chmod 700 get_helm.sh
+# [root@k8s-master1 ~]# ./get_helm.sh
+
+wget https://get.helm.sh/helm-canary-linux-amd64.tar.gz
+tar xvf helm-canary-linux-amd64.tar.gz
+cp linux-amd64/helm /usr/local/bin/
+```
+### 9.1.2 安装cilium（master01节点）
+```shell
+# 添加源
+helm repo add cilium https://helm.cilium.io
+
+# 修改为国内源
+helm pull cilium/cilium
+tar xvf cilium-*.tgz
+cd cilium/
+sed -i "s#quay.io/#m.daocloud.io/quay.io/#g" values.yaml
+
+cd ..
+# 默认参数安装
+helm install  cilium ./cilium/ -n kube-system
+
+```
+### 9.1.3 查看pod（master01节点）
+```shell
+kubectl  get pod -A | grep cil
+#需要等待一会儿
+#示例
+kube-system   cilium-9v6l9                       1/1     Running   0                   4m11s
+kube-system   cilium-k4mlx                       1/1     Running   1 (2m34s ago)       4m11s
+kube-system   cilium-mt6sz                       1/1     Running   1 (<invalid> ago)   4m11s
+kube-system   cilium-operator-84fd6788bb-g8h64   1/1     Running   0                   4m11s
+kube-system   cilium-operator-84fd6788bb-prdsf   1/1     Running   0                   4m11s
+kube-system   cilium-qz2p7                       1/1     Running   1 (<invalid> ago)   4m11s
+```
