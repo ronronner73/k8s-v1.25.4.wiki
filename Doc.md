@@ -1814,7 +1814,7 @@ kubectl config use-context tls-bootstrap-token-user@kubernetes     \
 mkdir -p /root/.kube ; cp /etc/kubernetes/admin.kubeconfig /root/.kube/config
 ```
 
-## 7.2 查看集群状态，没问题的话继续后续操作
+## 7.2 查看集群状态，没问题进行后续操作
 ```shell
 kubectl get cs
 
