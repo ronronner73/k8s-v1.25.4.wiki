@@ -2305,7 +2305,7 @@ nginx-deployment-ff6774dc6-vgd6g   1/1     Running   0                   2m35s
 # 删除nginx
 kubectl delete deployments nginx-deployment 
 ```
-## 13 安装dashboard
+## 13 安装dashboard（都在master01节点执行）
 ```shell
 helm repo add kubernetes-dashboard https://kubernetes.github.io/dashboard/
 helm install kubernetes-dashboard kubernetes-dashboard/kubernetes-dashboard --namespace kube-system
@@ -2351,4 +2351,202 @@ kubectl  apply -f dashboard-user.yaml
 kubectl -n kube-system create token admin-user
 #输出示例
 eyJhbGciOiJSUzI1NiIsImtpZCI6ImNHNFlsa2dGbndGb1ZhdF81QjV6dnZ6VHcxOW94YVZ1ckN0aVZDS3pVUFUifQ.eyJhdWQiOlsiaHR0cHM6Ly9rdWJlcm5ldGVzLmRlZmF1bHQuc3ZjLmNsdXN0ZXIubG9jYWwiXSwiZXhwIjoxNzA1MzcwNTQ5LCJpYXQiOjE3MDUzNjY5NDksImlzcyI6Imh0dHBzOi8va3ViZXJuZXRlcy5kZWZhdWx0LnN2Yy5jbHVzdGVyLmxvY2FsIiwia3ViZXJuZXRlcy5pbyI6eyJuYW1lc3BhY2UiOiJrdWJlLXN5c3RlbSIsInNlcnZpY2VhY2NvdW50Ijp7Im5hbWUiOiJhZG1pbi11c2VyIiwidWlkIjoiMTg1ZjAzY2ItMTFhMC00MGUwLTlhOTYtODcyN2E5ZDRhZjhjIn19LCJuYmYiOjE3MDUzNjY5NDksInN1YiI6InN5c3RlbTpzZXJ2aWNlYWNjb3VudDprdWJlLXN5c3RlbTphZG1pbi11c2VyIn0.KJCGjs6Mo0k0x4a-cvsJSac31PtZOBHjVCObpvfjvr2uUDPPRiTwO854np2VA93H3dZft8ZwQuYLz-YU74r23o-Vi2AS-ku4-qAa7rOmB1lJ3oXrjjh_8sPRmuGwPt6LpSthPnzqEdeiwZqgRxT755JADc3PwrbmfX3G8r4820LhWuRQfnqRKhtn2LGTVverHRlhVhfaruKrMRoWc9s2ZJ6sA26lFuZgZrjV-_Xpw54USUa-eXg2RuyV58FzU2MyGLznBf1bK6n9qMUQFal3vZnRHFB54dFQsHDiWrHsT0JWl1JhljIoOFbydeNlAiQhJy7SadYeojUgGTKZpMCTBw
+```
+### 13.3 登录dashboard
+
+_https://192.168.56.50:31869/_
+
+**端口号在13.2**
+**用13.3的token即可登录**
+
+## 14 ingress安装
+
+### 14.1 ingress部署
+```shell
+wget https://mirrors.chenby.cn/https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/cloud/deploy.yaml
+
+
+vim deploy.yaml 
+
+cat deploy.yaml | grep image:
+        image: registry.cn-hangzhou.aliyuncs.com/chenby/controller:v1.7.0 
+        image: registry.cn-hangzhou.aliyuncs.com/chenby/kube-webhook-certgen:v1.3.0 
+        image: registry.cn-hangzhou.aliyuncs.com/chenby/kube-webhook-certgen:v1.3.0 
+
+
+cat > backend.yaml << EOF
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: default-http-backend
+  labels:
+    app.kubernetes.io/name: default-http-backend
+  namespace: kube-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: default-http-backend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: default-http-backend
+    spec:
+      terminationGracePeriodSeconds: 60
+      containers:
+      - name: default-http-backend
+        image: registry.cn-hangzhou.aliyuncs.com/chenby/defaultbackend-amd64:1.5 
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+            scheme: HTTP
+          initialDelaySeconds: 30
+          timeoutSeconds: 5
+        ports:
+        - containerPort: 8080
+        resources:
+          limits:
+            cpu: 10m
+            memory: 20Mi
+          requests:
+            cpu: 10m
+            memory: 20Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: default-http-backend
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/name: default-http-backend
+spec:
+  ports:
+  - port: 80
+    targetPort: 8080
+  selector:
+    app.kubernetes.io/name: default-http-backend
+EOF
+
+kubectl  apply -f deploy.yaml 
+kubectl  apply -f backend.yaml 
+
+
+cat > backend.yaml << EOF
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello-server
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hello-server
+  template:
+    metadata:
+      labels:
+        app: hello-server
+    spec:
+      containers:
+      - name: hello-server
+        image: registry.cn-hangzhou.aliyuncs.com/lfy_k8s_images/hello-server
+        ports:
+        - containerPort: 9000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: nginx-demo
+  name: nginx-demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: nginx-demo
+  template:
+    metadata:
+      labels:
+        app: nginx-demo
+    spec:
+      containers:
+      - image: nginx
+        name: nginx
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: nginx-demo
+  name: nginx-demo
+spec:
+  selector:
+    app: nginx-demo
+  ports:
+  - port: 8000
+    protocol: TCP
+    targetPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: hello-server
+  name: hello-server
+spec:
+  selector:
+    app: hello-server
+  ports:
+  - port: 8000
+    protocol: TCP
+    targetPort: 9000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress  
+metadata:
+  name: ingress-host-bar
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: "hello.chenby.cn"
+    http:
+      paths:
+      - pathType: Prefix
+        path: "/"
+        backend:
+          service:
+            name: hello-server
+            port:
+              number: 8000
+  - host: "demo.chenby.cn"
+    http:
+      paths:
+      - pathType: Prefix
+        path: "/nginx"  
+        backend:
+          service:
+            name: nginx-demo
+            port:
+              number: 8000
+EOF
+
+# 等创建完成后在执行：
+kubectl  apply -f ingress-demo-app.yaml 
+```
+### 14.2 过滤查看端口
+```shell
+# 修改为nodeport
+kubectl edit svc -n ingress-nginx   ingress-nginx-controller
+
+#type: NodePort
+
+kubectl  get svc -A | grep ingress
+
+```
+## 15  安装命令行补全功能
+```shell
+yum install bash-completion -y
+source /usr/share/bash-completion/bash_completion
+source <(kubectl completion bash)
+echo "source <(kubectl completion bash)" >> ~/.bashrc
 ```
