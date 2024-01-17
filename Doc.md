@@ -2155,7 +2155,7 @@ node01     63m          3%     676Mi           23%
 node02     52m          2%     730Mi           25% 
 ```
 ## 12 集群验证
-### 12.1 部署pod资源
+### 12.1 部署pod资源（master01）
 ```shell
 cat<<EOF | kubectl apply -f -
 apiVersion: v1
@@ -2180,4 +2180,90 @@ kubectl  get pod
 NAME      READY   STATUS    RESTARTS   AGE
 busybox   1/1     Running   0          10s
 ```
-### 12.2 用pod解析默认命名空间中的kubernetes
+### 12.2 用pod解析默认命名空间中的kubernetes（master01）
+```shell
+#查看name
+kubectl get svc
+#示例
+NAME         TYPE        CLUSTER-IP   EXTERNAL-IP   PORT(S)   AGE
+kubernetes   ClusterIP   10.96.0.1    <none>        443/TCP   81m
+
+#进行解析
+kubectl exec  busybox -n default -- nslookup kubernetes
+#示例
+Server:    10.96.0.10
+Address 1: 10.96.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      kubernetes
+Address 1: 10.96.0.1 kubernetes.default.svc.cluster.local
+```
+### 12.3 测试跨命名空间是否可以解析（master01）
+```shell
+#查看name
+kubectl  get svc -A
+#示例
+NAMESPACE     NAME             TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)                  AGE
+default       kubernetes       ClusterIP   10.96.0.1        <none>        443/TCP                  88m
+kube-system   hubble-peer      ClusterIP   10.101.72.182    <none>        443/TCP                  62m
+kube-system   kube-dns         ClusterIP   10.96.0.10       <none>        53/UDP,53/TCP,9153/TCP   29m
+kube-system   metrics-server   ClusterIP   10.101.222.246   <none>        443/TCP                  24m
+
+#进行解析
+kubectl exec  busybox -n default -- nslookup kube-dns.kube-system
+#示例
+Server:    10.96.0.10
+Address 1: 10.96.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      kube-dns.kube-system
+Address 1: 10.96.0.10 kube-dns.kube-system.svc.cluster.local
+```
+
+### 12.4 每个节点 都必须要能访问Kubernetes的kubernetes svc 443和kube-dns的service 53
+```shell
+#如果未安装talent
+#sudo yum install telnet
+
+telnet 10.96.0.1 443
+#输出如下
+Trying 10.96.0.1...
+Connected to 10.96.0.1.
+Escape character is '^]'.
+
+telnet 10.96.0.10 53
+#输出如下
+Trying 10.96.0.10...
+Connected to 10.96.0.10.
+Escape character is '^]'.
+
+curl 10.96.0.10:53
+#输出如下
+curl: (52) Empty reply from server
+```
+## 12.5 Pod和Pod之间要能通
+```shell
+kubectl get po -owide
+NAME      READY   STATUS    RESTARTS   AGE   IP           NODE       NOMINATED NODE   READINESS GATES
+busybox   1/1     Running   0          29m   10.0.2.234   master01   <none>           <none>
+
+kubectl get po -n kube-system -owide
+NAME                               READY   STATUS    RESTARTS            AGE   IP              NODE       NOMINATED NODE   READINESS GATES
+cilium-9v6l9                       1/1     Running   0                   71m   192.168.56.51   master02   <none>           <none>
+cilium-k4mlx                       1/1     Running   1 (69m ago)         71m   192.168.56.53   node02     <none>           <none>
+cilium-mt6sz                       1/1     Running   1 (50m ago)         71m   192.168.56.52   node01     <none>           <none>
+cilium-operator-84fd6788bb-g8h64   1/1     Running   3 (44m ago)         71m   192.168.56.53   node02     <none>           <none>
+cilium-operator-84fd6788bb-prdsf   1/1     Running   2 (43m ago)         71m   192.168.56.51   master02   <none>           <none>
+cilium-qz2p7                       1/1     Running   2 (<invalid> ago)   71m   192.168.56.50   master01   <none>           <none>
+coredns-78cdc77856-2q56h           1/1     Running   0                   39m   10.0.2.107      master01   <none>           <none>
+metrics-server-6bbcb9f574-s6d29    1/1     Running   0                   33m   10.0.3.20       node01     <none>           <none>
+
+# 进入busybox ping其他节点上的pod
+
+kubectl exec -ti busybox -- sh
+/ # ping 192.168.56.51
+PING 192.168.56.51 (192.168.56.51): 56 data bytes
+64 bytes from 192.168.56.51: seq=0 ttl=62 time=0.975 ms
+64 bytes from 192.168.56.51: seq=1 ttl=62 time=0.621 ms
+64 bytes from 192.168.56.51: seq=2 ttl=62 time=0.884 ms
+
+# 可以连通证明这个pod是可以跨命名空间和跨主机通信的
+```
