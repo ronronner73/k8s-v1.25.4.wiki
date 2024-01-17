@@ -2103,6 +2103,7 @@ sed -i "s#quay.io/#m.daocloud.io/quay.io/#g" values.yaml
 cd ..
 # 默认参数安装
 helm install  cilium ./cilium/ -n kube-system
+#监控插件安装流程没有通畅待解决
 
 ```
 ### 9.1.3 查看pod（master01节点）
@@ -2117,3 +2118,66 @@ kube-system   cilium-operator-84fd6788bb-g8h64   1/1     Running   0            
 kube-system   cilium-operator-84fd6788bb-prdsf   1/1     Running   0                   4m11s
 kube-system   cilium-qz2p7                       1/1     Running   1 (<invalid> ago)   4m11s
 ```
+
+## 10 安装CoreDNS（master01节点）
+```shell
+cd /etc/kubernetes/coredns
+vi coredns.yaml
+#service的clusterIP是10.96.0.10即可
+
+kubectl create -f coredns.yaml
+
+#查看pod
+kubtctl get pod -A
+#示例
+NAMESPACE     NAME                               READY   STATUS    RESTARTS            AGE
+kube-system   cilium-9v6l9                       1/1     Running   0                   32m
+kube-system   cilium-k4mlx                       1/1     Running   1 (31m ago)         32m
+kube-system   cilium-mt6sz                       1/1     Running   1 (11m ago)         32m
+kube-system   cilium-operator-84fd6788bb-g8h64   1/1     Running   3 (6m6s ago)        32m
+kube-system   cilium-operator-84fd6788bb-prdsf   1/1     Running   2 (4m57s ago)       32m
+kube-system   cilium-qz2p7                       1/1     Running   2 (<invalid> ago)   32m
+kube-system   coredns-78cdc77856-2q56h           1/1     Running   0                   27s
+```
+## 11 安装Metrics Server（master01节点）
+```shell
+cd /etc/kubernetes/metrics-server
+
+kubectl apply -f metrics-server.yaml 
+
+#等一段时间查看
+kubectl top node
+#示例
+NAME       CPU(cores)   CPU%   MEMORY(bytes)   MEMORY%   
+master01   208m         10%    867Mi           22%       
+master02   194m         9%     1201Mi          31%       
+node01     63m          3%     676Mi           23%       
+node02     52m          2%     730Mi           25% 
+```
+## 12 集群验证
+### 12.1 部署pod资源
+```shell
+cat<<EOF | kubectl apply -f -
+apiVersion: v1
+kind: Pod
+metadata:
+  name: busybox
+  namespace: default
+spec:
+  containers:
+  - name: busybox
+    image: docker.io/library/busybox:1.28
+    command:
+      - sleep
+      - "3600"
+    imagePullPolicy: IfNotPresent
+  restartPolicy: Always
+EOF
+
+# 查看
+kubectl  get pod
+#示例
+NAME      READY   STATUS    RESTARTS   AGE
+busybox   1/1     Running   0          10s
+```
+### 12.2 用pod解析默认命名空间中的kubernetes
