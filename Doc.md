@@ -2267,3 +2267,88 @@ PING 192.168.56.51 (192.168.56.51): 56 data bytes
 
 # 可以连通证明这个pod是可以跨命名空间和跨主机通信的
 ```
+
+## 12.6 创建三个副本，可以看到3个副本分布在不同的节点上（用完可以删了）（master01节点）
+```shell
+cat<<EOF | kubectl apply -f -
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-deployment
+  labels:
+    app: nginx
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      containers:
+      - name: nginx
+        image: nginx
+        ports:
+        - containerPort: 80
+EOF
+
+kubectl get pod 
+#示例
+NAME                               READY   STATUS    RESTARTS            AGE
+busybox                            1/1     Running   1 (<invalid> ago)   84m
+nginx-deployment-ff6774dc6-gbwkp   1/1     Running   0                   2m35s
+nginx-deployment-ff6774dc6-gx2kd   1/1     Running   0                   2m35s
+nginx-deployment-ff6774dc6-vgd6g   1/1     Running   0                   2m35s
+
+# 删除nginx
+kubectl delete deployments nginx-deployment 
+```
+## 13 安装dashboard
+```shell
+helm repo add kubernetes-dashboard https://kubernetes.github.io/dashboard/
+helm install kubernetes-dashboard kubernetes-dashboard/kubernetes-dashboard --namespace kube-system
+```
+### 13.1 更改dashboard的svc为NodePort，如果已是请忽略
+```shell
+kubectl edit svc kubernetes-dashboard -n kube-system
+#type: NodePort
+```
+### 13.2 查看端口号
+```shell
+kubectl get svc kubernetes-dashboard -n kube-system
+#示例
+NAME                   TYPE       CLUSTER-IP     EXTERNAL-IP   PORT(S)         AGE
+kubernetes-dashboard   NodePort   10.108.67.50   <none>        443:31869/TCP   2m35s
+```
+### 13.3 创建token
+```shell
+cat > dashboard-user.yaml << EOF
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: admin-user
+  namespace: kube-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: admin-user
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+- kind: ServiceAccount
+  name: admin-user
+  namespace: kube-system
+EOF
+
+kubectl  apply -f dashboard-user.yaml
+
+# 创建token
+kubectl -n kube-system create token admin-user
+#输出示例
+eyJhbGciOiJSUzI1NiIsImtpZCI6ImNHNFlsa2dGbndGb1ZhdF81QjV6dnZ6VHcxOW94YVZ1ckN0aVZDS3pVUFUifQ.eyJhdWQiOlsiaHR0cHM6Ly9rdWJlcm5ldGVzLmRlZmF1bHQuc3ZjLmNsdXN0ZXIubG9jYWwiXSwiZXhwIjoxNzA1MzcwNTQ5LCJpYXQiOjE3MDUzNjY5NDksImlzcyI6Imh0dHBzOi8va3ViZXJuZXRlcy5kZWZhdWx0LnN2Yy5jbHVzdGVyLmxvY2FsIiwia3ViZXJuZXRlcy5pbyI6eyJuYW1lc3BhY2UiOiJrdWJlLXN5c3RlbSIsInNlcnZpY2VhY2NvdW50Ijp7Im5hbWUiOiJhZG1pbi11c2VyIiwidWlkIjoiMTg1ZjAzY2ItMTFhMC00MGUwLTlhOTYtODcyN2E5ZDRhZjhjIn19LCJuYmYiOjE3MDUzNjY5NDksInN1YiI6InN5c3RlbTpzZXJ2aWNlYWNjb3VudDprdWJlLXN5c3RlbTphZG1pbi11c2VyIn0.KJCGjs6Mo0k0x4a-cvsJSac31PtZOBHjVCObpvfjvr2uUDPPRiTwO854np2VA93H3dZft8ZwQuYLz-YU74r23o-Vi2AS-ku4-qAa7rOmB1lJ3oXrjjh_8sPRmuGwPt6LpSthPnzqEdeiwZqgRxT755JADc3PwrbmfX3G8r4820LhWuRQfnqRKhtn2LGTVverHRlhVhfaruKrMRoWc9s2ZJ6sA26lFuZgZrjV-_Xpw54USUa-eXg2RuyV58FzU2MyGLznBf1bK6n9qMUQFal3vZnRHFB54dFQsHDiWrHsT0JWl1JhljIoOFbydeNlAiQhJy7SadYeojUgGTKZpMCTBw
+```
