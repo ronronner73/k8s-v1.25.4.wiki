@@ -1788,7 +1788,7 @@ systemctl status kube-scheduler
 ```
 
 ## 7 TLS Bootstrapping配置(通信)
-### 7.1 在master01上配置
+### 7.1 在所有master节点上配置
 **我使用 nginx方案，那么 `--server=https://127.0.0.1:8443`**
 ```shell
 cd /etc/kubernetes/bootstrap
