@@ -1830,7 +1830,30 @@ etcd-0               Healthy   {"health":"true","reason":""}
 kubectl create -f bootstrap.secret.yaml
 
 ```
+如果master01节点显示正常，而master02节点报错：The connection to the server localhost:8080 was refused - did you specify the right host or port?
+则在master02节点进行以下检查
+```
+kubectl config view
 
+/*如果显示
+apiVersion: v1
+clusters: null
+contexts: null
+current-context: ""
+kind: Config
+preferences: {}
+users: null
+则需要确保 kubectl 的配置文件位置正确*/
+
+//使用以下语句
+echo $KUBECONFIG
+//如果该命令没有输出，那么默认的配置文件位置应该是 $HOME/.kube/config
+
+//用以下命令来制定配置文件的位置
+export KUBECONFIG=/etc/kubernetes/admin.kubeconfig
+//然后再次运行查看是否能够正常输出配置信息
+kubectl config view 
+```
 ## 8 node节点配置
 ### 8.1 在master01上将证书复制到node节点
 ```shell
