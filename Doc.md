@@ -1788,7 +1788,7 @@ systemctl status kube-scheduler
 ```
 
 ## 7 TLS Bootstrapping配置(通信)
-### 7.1 在所有master节点上配置
+### 7.1 在master01节点上配置
 **我使用 nginx方案，那么 `--server=https://127.0.0.1:8443`**
 ```shell
 cd /etc/kubernetes/bootstrap
@@ -1834,8 +1834,8 @@ kubectl create -f bootstrap.secret.yaml
 则在master02节点进行以下检查
 ```
 kubectl config view
-
-/*如果显示
+```
+如果显示
 apiVersion: v1
 clusters: null
 contexts: null
@@ -1843,15 +1843,15 @@ current-context: ""
 kind: Config
 preferences: {}
 users: null
-则需要确保 kubectl 的配置文件位置正确*/
-
-//使用以下语句
+则需要确保 kubectl 的配置文件位置正确
+```
+#使用以下语句
 echo $KUBECONFIG
-//如果该命令没有输出，那么默认的配置文件位置应该是 $HOME/.kube/config
+#如果该命令没有输出，那么默认的配置文件位置应该是 $HOME/.kube/config
 
-//用以下命令来制定配置文件的位置
+#用以下命令来制定配置文件的位置
 export KUBECONFIG=/etc/kubernetes/admin.kubeconfig
-//然后再次运行查看是否能够正常输出配置信息
+#然后再次运行查看是否能够正常输出配置信息
 kubectl config view 
 ```
 ## 8 node节点配置
