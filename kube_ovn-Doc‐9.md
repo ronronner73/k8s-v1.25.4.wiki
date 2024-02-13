@@ -14,7 +14,7 @@ yum install -y kernel-devel-$(uname -r) gcc elfutils-libelf-devel
 
 
 
-别的方法：
+**# 别的方法：**
 ## 准备工作（所有节点）：
 打开 kubelet 的 systemd 服务文件：
 ```sudo vi /usr/lib/systemd/system/kubelet.service```
@@ -28,3 +28,7 @@ yum install -y kernel-devel-$(uname -r) gcc elfutils-libelf-devel
     --network-plugin=cni \
     --cni-bin-dir=/opt/cni/bin \
     --cni-conf-dir=/etc/cni/net.d```
+重新加载并启动服务
+```
+sudo systemctl daemon-reload
+sudo systemctl restart kubelet```
