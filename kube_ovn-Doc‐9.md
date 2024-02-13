@@ -20,14 +20,29 @@ yum install -y kernel-devel-$(uname -r) gcc elfutils-libelf-devel
 ```sudo vi /usr/lib/systemd/system/kubelet.service```
 找到ExecStart行，该行包含kubelet的启动命令。
 在ExecStart行中添加所需的参数。确保参数与现有的命令选项以及其他参数之间用空格分隔。
-```ExecStart=/usr/local/bin/kubelet \
+```
+[Unit]
+Documentation=https://github.com/kubernetes/kubernetes
+After=containerd.service
+Requires=containerd.service
+
+[Service]
+ExecStart=/usr/local/bin/kubelet \
     --bootstrap-kubeconfig=/etc/kubernetes/bootstrap-kubelet.kubeconfig  \
     --kubeconfig=/etc/kubernetes/kubelet.kubeconfig \
     --config=/etc/kubernetes/kubelet-conf.yml \
     --container-runtime-endpoint=unix:///run/containerd/containerd.sock \
     --network-plugin=cni \
     --cni-bin-dir=/opt/cni/bin \
-    --cni-conf-dir=/etc/cni/net.d```
+    --cni-conf-dir=/etc/cni/net.d \
+    --feature-gates=IPv6DualStack=true
+    # --container-runtime=remote
+    # --runtime-request-timeout=15m
+    # --cgroup-driver=systemd
+
+[Install]
+WantedBy=multi-user.target
+```
 重新加载并启动服务
 ```
 sudo systemctl daemon-reload
