@@ -47,3 +47,8 @@ WantedBy=multi-user.target
 ```
 sudo systemctl daemon-reload
 sudo systemctl restart kubelet```
+
+确保没有安装或删除其他CNI，检查.config文件中是否仍然存在任何配置文件/etc/cni/net.d/
+```cd /etc/cni/net.d/
+rm 10-containerd-net.conflist
+#rm: remove regular file ‘10-containerd-net.conflist’? y```
