@@ -1849,8 +1849,12 @@ users: null
 echo $KUBECONFIG
 #如果该命令没有输出，那么默认的配置文件位置应该是 $HOME/.kube/config
 
-#用以下命令来制定配置文件的位置
+#用以下命令来制定配置文件的位置。并且为了避免每次都需要手动设置环境变量，可以将这行命令添加到~/.bashrc或~/.bash_profile文件中
+vi ~/.bashrc
+#在文件末尾添加以下行
 export KUBECONFIG=/etc/kubernetes/admin.kubeconfig
+#使更改立即生效
+source ~/.bashrc
 #然后再次运行查看是否能够正常输出配置信息
 kubectl config view 
 ```
