@@ -41,13 +41,43 @@ cat /etc/fstab
 # /dev/mapper/centos-swap swap                    swap    defaults        0 0
 ```
 
-### 1.9 进行时间同步
+### 1.9 进行网络配置和时间同步
 
-```shell
-yum -y install ntpdate
-crontab -e 
-#以下编辑进去
-0 */1 * * * ntpdate time1.aliyun.com
+```
+#网络配置
+cat > /etc/NetworkManager/conf.d/calico.conf << EOF 
+[keyfile]
+unmanaged-devices=interface-name:cali*;interface-name:tunl*
+EOF
+systemctl restart NetworkManager
+#时间同步服务端（master）
+yum install chrony -y
+cat > /etc/chrony.conf << EOF 
+pool ntp.aliyun.com iburst
+driftfile /var/lib/chrony/drift
+makestep 1.0 3
+rtcsync
+allow 192.168.56.0/24
+local stratum 10
+keyfile /etc/chrony.keys
+leapsectz right/UTC
+logdir /var/log/chrony
+EOF
+
+systemctl restart chronyd ; systemctl enable chronyd
+#时间同步客户端（node）
+yum install chrony -y客户端
+cat > /etc/chrony.conf << EOF 
+pool 192.168.56.52 iburst
+driftfile /var/lib/chrony/drift
+makestep 1.0 3
+rtcsync
+keyfile /etc/chrony.keys
+leapsectz right/UTC
+logdir /var/log/chrony
+EOF
+
+systemctl restart chronyd ; systemctl enable chronyd
 ```
 
 ### 1.10 配置ulimit
