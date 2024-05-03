@@ -50,7 +50,9 @@ cat > /etc/NetworkManager/conf.d/calico.conf << EOF
 unmanaged-devices=interface-name:cali*;interface-name:tunl*
 EOF
 systemctl restart NetworkManager
+
 #时间同步服务端（master）
+
 yum install chrony -y
 cat > /etc/chrony.conf << EOF 
 pool ntp.aliyun.com iburst
@@ -65,8 +67,10 @@ logdir /var/log/chrony
 EOF
 
 systemctl restart chronyd ; systemctl enable chronyd
+
 #时间同步客户端（node）
-yum install chrony -y客户端
+
+yum install chrony -y
 cat > /etc/chrony.conf << EOF 
 pool 192.168.56.52 iburst
 driftfile /var/lib/chrony/drift
