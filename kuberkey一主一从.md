@@ -120,12 +120,13 @@ ssh root@192.168.56.53
 #检查当前版本内核
 uname -r
 
-#添加ELRepo源
-sudo rpm --import https://www.elrepo.org/RPM-GPG-KEY-elrepo.org
-sudo rpm -Uvh https://www.elrepo.org/elrepo-release-7.0-4.el7.elrepo.noarch.rpm
+#为CentOS7安装ELRepo
+yum install https://www.elrepo.org/elrepo-release-7.el7.elrepo.noarch.rpm -y 
+sed -i "s@mirrorlist@#mirrorlist@g" /etc/yum.repos.d/elrepo.repo 
+sed -i "s@elrepo.org/linux@mirrors.tuna.tsinghua.edu.cn/elrepo@g" /etc/yum.repos.d/elrepo.repo 
 
-#查看所有的内核版本
-yum --disablerepo="*" --enablerepo="elrepo-kernel" list available
+# 查看可用安装包
+yum  --disablerepo="*"  --enablerepo="elrepo-kernel"  list  available
 ```
 安装指定内核(我安装的lt版本）
 ```shell
@@ -151,5 +152,82 @@ rpm -qa | grep kernel
 #yum remove ***
 # ***部分填写内核全名 
 ```
+### 1.13 安装ipvsadm
+
+```shell
+yum install ipvsadm ipset sysstat conntrack libseccomp -y
+cat >> /etc/modules-load.d/ipvs.conf <<EOF 
+ip_vs
+ip_vs_rr
+ip_vs_wrr
+ip_vs_sh
+nf_conntrack
+ip_tables
+ip_set
+xt_set
+ipt_set
+ipt_rpfilter
+ipt_REJECT
+ipip
+EOF
+
+systemctl restart systemd-modules-load.service
+
+lsmod | grep -e ip_vs -e nf_conntrack
+```
+
+保存文件后，重启系统或使用以下命令加载模块
+```shell
+lsmod |grep ip_vs
+```
+
+### 1.14 修改内核参数
+```shell
+cat <<EOF > /etc/sysctl.d/k8s.conf
+net.ipv4.ip_forward = 1
+net.bridge.bridge-nf-call-iptables = 1
+fs.may_detach_mounts = 1
+vm.overcommit_memory=1
+vm.panic_on_oom=0
+fs.inotify.max_user_watches=89100
+fs.file-max=52706963
+fs.nr_open=52706963
+net.netfilter.nf_conntrack_max=2310720
+
+net.ipv4.tcp_keepalive_time = 600
+net.ipv4.tcp_keepalive_probes = 3
+net.ipv4.tcp_keepalive_intvl =15
+net.ipv4.tcp_max_tw_buckets = 36000
+net.ipv4.tcp_tw_reuse = 1
+net.ipv4.tcp_max_orphans = 327680
+net.ipv4.tcp_orphan_retries = 3
+net.ipv4.tcp_syncookies = 1
+net.ipv4.tcp_max_syn_backlog = 16384
+net.ipv4.ip_conntrack_max = 65536
+net.ipv4.tcp_max_syn_backlog = 16384
+net.ipv4.tcp_timestamps = 0
+net.core.somaxconn = 16384
+
+net.ipv6.conf.all.disable_ipv6 = 0
+net.ipv6.conf.default.disable_ipv6 = 0
+net.ipv6.conf.lo.disable_ipv6 = 0
+net.ipv6.conf.all.forwarding = 1
+EOF
+
+sysctl --system
+```
+
+### 1.15 所有节点配置hosts本地解析
+
+```shell
+cat > /etc/hosts <<EOF
+127.0.0.1   localhost localhost.localdomain localhost4 localhost4.localdomain4
+::1         localhost localhost.localdomain localhost6 localhost6.localdomain6
+
+192.168.56.52 k8s-kubeovn-master
+192.168.56.53 k8s-kubeovn-node
+EOF
+```
+
 
 
