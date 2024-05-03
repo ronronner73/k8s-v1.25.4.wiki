@@ -266,10 +266,10 @@ chmod +x kk
       enabled: false
 */
 
-#创建集群
+#创建集群 等待时间较长
 ./kk create cluster -f config-sample.yaml
 
-#验证安装
+#登录验证安装
 
 ```
 
