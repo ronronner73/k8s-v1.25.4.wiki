@@ -235,7 +235,7 @@ EOF
 sudo yum install -y socat
 sudo yum install -y conntrack-tools
 
-#下载kubeKey
+#下载kubeKey（后续只在Master节点上进行）
 export KKZONE=cn
 curl -sfL https://get-kk.kubesphere.io | VERSION=v3.0.10 sh -
 
@@ -245,8 +245,34 @@ chmod +x kk
 ./kk create config --with-kubernetes v1.23.10 --with-kubesphere
 
 #对创建的默认文件 config-sample.yaml 进行修改
+#主机
+/* hosts:
+  - {name: k8s-kubeovn-master, address: 192.168.56.52, internalAddress: 192.168.56.52, user: root, password: "kloie777"}
+  - {name: k8s-kubeovn-node, address: 192.168.56.53, internalAddress: 192.168.56.53, user: root, password: "kloie777" }
+  roleGroups:
+    etcd:
+    - k8s-kubeovn-master
+    control-plane:
+    - k8s-kubeovn-master
+    worker:
+    - k8s-kubeovn-node */
+#CNI 更改plugin
+/* network:
+    plugin: kubeovn
+    kubePodsCIDR: 10.233.64.0/18
+    kubeServiceCIDR: 10.233.0.0/18
+    ## multus support. https://github.com/k8snetworkplumbingwg/multus-cni
+    multusCNI:
+      enabled: false
+*/
+
+#创建集群
+./kk create cluster -f config-sample.yaml
+
+#验证安装
 
 ```
+
 
 
 
