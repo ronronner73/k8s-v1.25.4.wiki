@@ -229,5 +229,24 @@ cat > /etc/hosts <<EOF
 EOF
 ```
 
+## 安装Kubesphere
+```
+#安装依赖项
+sudo yum install -y socat
+sudo yum install -y conntrack-tools
+
+#下载kubeKey
+export KKZONE=cn
+curl -sfL https://get-kk.kubesphere.io | VERSION=v3.0.10 sh -
+
+chmod +x kk
+
+#安装配置文件 采用v1.23.10版本的Kubernetes，以及最新版的KubeSphere
+./kk create config --with-kubernetes v1.23.10 --with-kubesphere
+
+#对创建的默认文件 config-sample.yaml 进行修改
+
+```
+
 
 
