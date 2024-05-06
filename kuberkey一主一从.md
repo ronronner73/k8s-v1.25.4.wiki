@@ -8,13 +8,15 @@ hostnamectl set-hostname k8s-kubeovn-node
 ```
 ## 配置yum源并安装必备工具
 ```
-# 对于 CentOS 7
+# 对于 CentOS 8
 sudo sed -e 's|^mirrorlist=|#mirrorlist=|g' \
-         -e 's|^#baseurl=http://mirror.centos.org/centos|baseurl=https://mirrors.tuna.tsinghua.edu.cn/centos|g' \
+         -e 's|^#baseurl=http://mirror.centos.org/$contentdir|baseurl=https://mirrors.tuna.tsinghua.edu.cn/centos|g' \
          -i.bak \
          /etc/yum.repos.d/CentOS-*.repo
-# 对于 CentOS 7
-yum update -y && yum -y install  wget psmisc vim net-tools nfs-utils telnet yum-utils device-mapper-persistent-data lvm2 git tar curl
+
+# 对于 CentOS 8
+yum update -y && yum -y install wget psmisc vim net-tools nfs-utils telnet yum-utils device-mapper-persistent-data lvm2 git network-scripts tar curl
+
 ```
 ## 以下跟另一个同样的步骤
 
@@ -120,8 +122,8 @@ ssh root@192.168.56.53
 #检查当前版本内核
 uname -r
 
-#为CentOS7安装ELRepo
-yum install https://www.elrepo.org/elrepo-release-7.el7.elrepo.noarch.rpm -y 
+# 为 RHEL-8或 CentOS-8配置源
+yum install https://www.elrepo.org/elrepo-release-8.el8.elrepo.noarch.rpm -y 
 sed -i "s@mirrorlist@#mirrorlist@g" /etc/yum.repos.d/elrepo.repo 
 sed -i "s@elrepo.org/linux@mirrors.tuna.tsinghua.edu.cn/elrepo@g" /etc/yum.repos.d/elrepo.repo 
 
