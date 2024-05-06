@@ -1,10 +1,10 @@
-## masterip：192.168.56.52 nodeip:192.168.56.53
+## masterip：10.10.6.240 nodeip:10.10.6.241
 
 
 ## 设置主机名
 ```
-hostnamectl set-hostname k8s-kubeovn-master
-hostnamectl set-hostname k8s-kubeovn-node
+hostnamectl set-hostname k8s-master
+hostnamectl set-hostname k8s-node
 ```
 ## 配置yum源并安装必备工具
 ```
@@ -61,7 +61,7 @@ pool ntp.aliyun.com iburst
 driftfile /var/lib/chrony/drift
 makestep 1.0 3
 rtcsync
-allow 192.168.56.0/24
+allow 10.10.6.0/24
 local stratum 10
 keyfile /etc/chrony.keys
 leapsectz right/UTC
@@ -74,7 +74,7 @@ systemctl restart chronyd ; systemctl enable chronyd
 
 yum install chrony -y
 cat > /etc/chrony.conf << EOF 
-pool 192.168.56.52 iburst
+pool 10.10.6.240 iburst
 driftfile /var/lib/chrony/drift
 makestep 1.0 3
 rtcsync
@@ -106,15 +106,15 @@ EOF
 #SSHPASS后面写你自己的密码
 yum install -y sshpass
 ssh-keygen -f /root/.ssh/id_rsa -P ''
-export IP="192.168.56.52 192.168.56.53"
-export SSHPASS=kloie777
+export IP="10.10.6.240 10.10.6.241"
+export SSHPASS=cnic1204
 for HOST in $IP;do
      sshpass -e ssh-copy-id -o StrictHostKeyChecking=no $HOST
 done
 
 # 测试免密
-ssh root@192.168.56.52
-ssh root@192.168.56.53
+ssh root@10.10.6.240
+ssh root@10.10.6.241
 ```
 ### 1.12 升级内核
 
@@ -135,6 +135,22 @@ yum  --disablerepo="*"  --enablerepo="elrepo-kernel"  list  available
 yum --enablerepo=elrepo-kernel install kernel-lt-devel kernel-lt -y
 ```
 设置默认内核，删除旧内核
+```
+#新方式
+# 查看已安装那些内核
+rpm -qa | grep kernel
+
+# 查看默认内核
+grubby --default-kernel
+
+# 若不是最新的使用命令设置
+grubby --set-default $(ls /boot/vmlinuz-* | grep elrepo)
+
+# 重启生效
+reboot
+
+```
+
 ```shell
 #查看所有内核
 sudo awk -F\' '$1=="menuentry " {print i++ " : " $2}' /etc/grub2.cfg
@@ -226,8 +242,8 @@ cat > /etc/hosts <<EOF
 127.0.0.1   localhost localhost.localdomain localhost4 localhost4.localdomain4
 ::1         localhost localhost.localdomain localhost6 localhost6.localdomain6
 
-192.168.56.52 k8s-kubeovn-master
-192.168.56.53 k8s-kubeovn-node
+10.10.6.240 k8s-master
+10.10.6.241 k8s-node
 EOF
 ```
 
@@ -249,15 +265,15 @@ chmod +x kk
 #对创建的默认文件 config-sample.yaml 进行修改
 #主机
 /* hosts:
-  - {name: k8s-kubeovn-master, address: 192.168.56.52, internalAddress: 192.168.56.52, user: root, password: "kloie777"}
-  - {name: k8s-kubeovn-node, address: 192.168.56.53, internalAddress: 192.168.56.53, user: root, password: "kloie777" }
+  - {name: k8s-master, address: 10.10.6.240, internalAddress: 10.10.6.240, user: root, password: "cnic1204"}
+  - {name: k8s-node, address: 10.10.6.241, internalAddress: 10.10.6.241, user: root, password: "cnic1204" }
   roleGroups:
     etcd:
-    - k8s-kubeovn-master
+    - k8s-master
     control-plane:
-    - k8s-kubeovn-master
+    - k8s-master
     worker:
-    - k8s-kubeovn-node */
+    - k8s-node */
 #CNI 更改plugin
 /* network:
     plugin: kubeovn
