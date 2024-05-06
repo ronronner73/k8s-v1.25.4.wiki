@@ -150,26 +150,6 @@ grubby --set-default $(ls /boot/vmlinuz-* | grep elrepo)
 reboot
 
 ```
-
-```shell
-#查看所有内核
-sudo awk -F\' '$1=="menuentry " {print i++ " : " $2}' /etc/grub2.cfg
-#设置 grub
-sudo grub2-set-default 0
-
-# *** 编辑 /etc/default/grub 文件 ***
-# *** 设置 GRUB_DEFAULT=0 ***
-
-#更新grub
-sudo grub2-mkconfig -o /boot/grub2/grub.cfg
-#重启
-sudo reboot
-
-#删除旧内核
-rpm -qa | grep kernel
-#yum remove ***
-# ***部分填写内核全名 
-```
 ### 1.13 安装ipvsadm
 
 ```shell
@@ -255,12 +235,15 @@ sudo yum install -y conntrack-tools
 
 #下载kubeKey（后续只在Master节点上进行）
 export KKZONE=cn
-curl -sfL https://get-kk.kubesphere.io | VERSION=v3.0.10 sh -
+curl -sfL https://get-kk.kubesphere.io | VERSION=v3.0.13 sh -
 
 chmod +x kk
 
-#安装配置文件 采用v1.23.10版本的Kubernetes，以及最新版的KubeSphere
-./kk create config --with-kubernetes v1.23.10 --with-kubesphere
+#根据以下命令查看能使用 KubeKey 安装的所有受支持的 Kubernetes 版本
+ ./kk version --show-supported-k8s
+
+#安装配置文件 采用v1.27.1版本的Kubernetes，以及最新版的KubeSphere
+./kk create config --with-kubernetes v1.27.1 --with-kubesphere
 
 #对创建的默认文件 config-sample.yaml 进行修改
 #主机
