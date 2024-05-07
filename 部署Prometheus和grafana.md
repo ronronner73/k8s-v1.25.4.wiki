@@ -31,6 +31,8 @@ helm search repo aliyun
 
 # 下载Prometheus0.13
 
+
+二进制安装
 [bigdata@k8s-master module]$ git clone https://github.com/prometheus-operator/kube-prometheus.git -b release-0.13
 
 3.2 安装kube-prometheus
