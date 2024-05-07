@@ -54,3 +54,44 @@ helm search repo aliyun
 
 <img width="461" alt="image" src="https://github.com/ronronner73/k8s-v1.25.4/assets/115949632/3a75a37d-64af-4ca9-bd09-350f6dc3960b">
 
+通过web访问Prometheus和Grafana 
+
+cd kube-prometheus/manifests/
+
+vi alertmanager-service.yaml
+
+修改
+`spec:
+  type: NodePort
+  ports:
+  - name: web
+    port: 9093
+    targetPort: web`
+
+kubectl apply -f alertmanager-service.yaml
+
+
+vi grafana-service.yaml
+
+`spec:
+  type: NodePort
+  ports:
+  - name: http
+    port: 3000
+    targetPort: http`
+
+kubectl apply -f grafana-service.yaml
+
+vi prometheus-service.yaml
+
+`spec:
+  type: NodePort
+  ports:
+  - name: web
+    port: 9090
+    targetPort: web`
+
+kubectl apply -f prometheus-service.yaml
+
+kubectl get svc -n monitoring
+<img width="625" alt="image" src="https://github.com/ronronner73/k8s-v1.25.4/assets/115949632/a718dda7-6c92-444d-8fa6-5ad46712104b">
