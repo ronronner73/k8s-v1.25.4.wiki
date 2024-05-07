@@ -50,4 +50,7 @@ helm search repo aliyun
 
 [bigdata@k8s-master kube-prometheus]$ kubectl get all -n monitoring 
 
-解决镜像拉取失败的问题 运行成功图片在材料文档
+解决镜像拉取失败的问题 
+
+<img width="461" alt="image" src="https://github.com/ronronner73/k8s-v1.25.4/assets/115949632/3a75a37d-64af-4ca9-bd09-350f6dc3960b">
+
