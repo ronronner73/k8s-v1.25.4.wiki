@@ -242,8 +242,8 @@ chmod +x kk
 #根据以下命令查看能使用 KubeKey 安装的所有受支持的 Kubernetes 版本
  ./kk version --show-supported-k8s
 
-#安装配置文件 采用v1.27.1版本的Kubernetes，以及最新版的KubeSphere
-./kk create config --with-kubernetes v1.27.1 --with-kubesphere
+#安装配置文件 采用v1.26.0版本的Kubernetes
+./kk create config --with-kubernetes v1.26.0
 
 #对创建的默认文件 config-sample.yaml 进行修改
 #主机
@@ -270,7 +270,8 @@ chmod +x kk
 #创建集群 等待时间较长
 ./kk create cluster -f config-sample.yaml
 
-#登录验证安装
+<img width="545" alt="1715072161050" src="https://github.com/ronronner73/k8s-v1.25.4/assets/115949632/d1a13702-87b5-4ce7-8b11-40f3483978e8">
+
 
 ```
 
