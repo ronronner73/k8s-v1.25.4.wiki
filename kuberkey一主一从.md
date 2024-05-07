@@ -43,15 +43,15 @@ cat /etc/fstab
 # /dev/mapper/centos-swap swap                    swap    defaults        0 0
 ```
 
-### 1.9 进行网络配置和时间同步
+### 1.9 时间同步
 
 ```
-#网络配置
-cat > /etc/NetworkManager/conf.d/calico.conf << EOF 
-[keyfile]
-unmanaged-devices=interface-name:cali*;interface-name:tunl*
-EOF
-systemctl restart NetworkManager
+#确保时间同步包括local
+
+timedatectl # 查看时间
+
+#时间统一切换时区至亚洲/上海
+timedatectl set-timezone Asia/Shanghai
 
 #时间同步服务端（master）
 
@@ -227,8 +227,9 @@ cat > /etc/hosts <<EOF
 EOF
 ```
 
-## 安装Kubesphere
+## 安装K8s
 ```
+
 #安装依赖项
 sudo yum install -y socat
 sudo yum install -y conntrack-tools
