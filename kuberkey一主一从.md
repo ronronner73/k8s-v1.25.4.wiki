@@ -271,11 +271,11 @@ chmod +x kk
 #创建集群 等待时间较长
 ./kk create cluster -f config-sample.yaml
 
-<img width="545" alt="1715072161050" src="https://github.com/ronronner73/k8s-v1.25.4/assets/115949632/d1a13702-87b5-4ce7-8b11-40f3483978e8">
-
 
 ```
 
+
+<img width="545" alt="1715072161050" src="https://github.com/ronronner73/k8s-v1.25.4/assets/115949632/d1a13702-87b5-4ce7-8b11-40f3483978e8">
 
 
 
