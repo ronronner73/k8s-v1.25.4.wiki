@@ -96,4 +96,5 @@ vi prometheus-service.yaml
 kubectl apply -f prometheus-service.yaml
 
 kubectl get svc -n monitoring
+
 <img width="625" alt="image" src="https://github.com/ronronner73/k8s-v1.25.4/assets/115949632/a718dda7-6c92-444d-8fa6-5ad46712104b">
